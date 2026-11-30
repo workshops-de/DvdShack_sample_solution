@@ -29,14 +29,14 @@ public class FilmJdbcTemplateRepository {
     }
 
     public List<Film> findAllFilmsWithRating(Rating rating) {
-        final var ratingEnumValueConverter = new RatingEnumValueConverter(null, null);
-        String sql = "SELECT film_id as id, title, rating FROM film WHERE rating='%s'".formatted(ratingEnumValueConverter.toRelationalValue(rating));
+        final var ratingEnumValueConverter = new RatingEnumValueConverter();
+        String sql = "SELECT film_id as id, title, rating FROM film WHERE rating='%s'".formatted(ratingEnumValueConverter.convertToDatabaseColumn(rating));
 
         return template.query(sql, (rs, rowNum) -> {
             final var film = new Film();
             film.setId(rs.getInt(rs.findColumn("id")));
             film.setTitle(rs.getString(rs.findColumn("title")));
-            film.setRating(ratingEnumValueConverter.toDomainValue(rs.getString(rs.findColumn("rating"))));
+            film.setRating(ratingEnumValueConverter.convertToEntityAttribute(rs.getString(rs.findColumn("rating"))));
             return film;
         });
     }

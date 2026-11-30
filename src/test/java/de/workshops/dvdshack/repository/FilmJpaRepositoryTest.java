@@ -1,9 +1,11 @@
 package de.workshops.dvdshack.repository;
 
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.Year;
 
@@ -18,6 +20,12 @@ class FilmJpaRepositoryTest {
 
     @Autowired
     FilmJpaRepository repository;
+
+    @Autowired
+    EntityManager entityManager;
+
+    @Autowired
+    JdbcTemplate jdbcTemplate;
 
     @Test
     void shouldNumberOfFilmsReleaseInSameYear() {
@@ -35,6 +43,27 @@ class FilmJpaRepositoryTest {
         assertThat(filmsByRating).isNotEmpty()
                 .extracting(Film::getRating)
                 .containsOnly(Rating.PG_13);
+    }
+
+    @Test
+    void shouldPersistAndQueryEachRating() {
+        var film = repository.findAllFilmsByRating(Rating.PG_13).get(0);
+        var converter = new RatingEnumValueConverter();
+
+        for (var rating : Rating.values()) {
+            film.setRating(rating);
+            entityManager.flush();
+            assertThat(jdbcTemplate.queryForObject("SELECT rating::text FROM film WHERE film_id = ?",
+                    String.class, film.getId())).isEqualTo(converter.convertToDatabaseColumn(rating));
+            entityManager.clear();
+            assertThat(repository.findById(film.getId()).orElseThrow().getRating()).isEqualTo(rating);
+            assertThat(repository.findAllFilmsByRating(rating)).extracting(Film::getId).contains(film.getId());
+            film = repository.findById(film.getId()).orElseThrow();
+        }
+        film.setRating(null);
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(repository.findById(film.getId()).orElseThrow().getRating()).isNull();
     }
 
     @Test
