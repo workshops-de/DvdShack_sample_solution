@@ -2,6 +2,7 @@ package de.workshops.dvdshack.repository;
 
 import io.hypersistence.utils.hibernate.type.array.ListArrayType;
 import jakarta.persistence.*;
+import org.hibernate.annotations.ColumnTransformer;
 import org.hibernate.annotations.Type;
 
 import java.math.BigDecimal;
@@ -48,8 +49,8 @@ public class Film extends BaseEntity {
     @Column(nullable = false, precision = 5, scale = 2)
     private BigDecimal replacementCost;
 
-    @Enumerated(EnumType.STRING)
-    @Type(value = RatingType.class)
+    @Convert(converter = RatingEnumValueConverter.class)
+    @ColumnTransformer(read = "rating::text", write = "?::mpaa_rating")
     @Column(columnDefinition = "mpaa_rating")
     private Rating rating;
 
